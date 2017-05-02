@@ -1,0 +1,372 @@
+    public static boolean createPathFile(String filePathName,String filecontent,String country){
+        Boolean bool = false;
+        filenameTemp = filePathName;//包括文件路径+名称+文件类型
+        File file = new File(filenameTemp);
+        String filename = file.getName();
+        String filepath = file.getParent();
+        //System.out.println("success create file,the file is "+filepath);
+        if(CreateMultilayerFile(filepath)){
+        	if(!file.exists()){
+              try {
+				file.createNewFile();
+                bool = true;
+              //创建文件成功后，写入内容到文件里
+  			} catch (IOException e) {
+  				// TODO Auto-generated catch block
+  				e.printStackTrace();
+  			}
+        	}
+            try {
+				writeFileContent(filenameTemp, filecontent);
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+        }
+        return bool;
+    }
+//创建文件夹--单层
+  	private static void CreateFile(String dir)
+  	{
+  		try {
+              File dirPath = new File(dir);
+              if (!dirPath.exists()) {
+                  dirPath.mkdir();
+              }
+          } catch (Exception e) {
+             System.out.println("创建目录操作出错: "+e.getMessage());
+              e.printStackTrace();
+          }
+  	}
+  	//创建文件夹--多层
+  	public static boolean CreateMultilayerFile(String dir)
+  	{
+  		try {
+              File dirPath = new File(dir);
+              if (!dirPath.exists()) {
+                  dirPath.mkdirs();
+              }
+          } catch (Exception e) {
+             System.out.println("创建多层目录操作出错: "+e.getMessage());
+              e.printStackTrace();
+              return false;
+          }
+  		return true;
+  	}
+
+//新建文件
+  	 public static void createNewFile(String path) {
+  	        try {
+  	        	String[] lists=path.split("\\.");
+  	        	int lastLength=lists[0].lastIndexOf("\\");
+  	        	//得到文件夹目录
+  	        	String dir=lists[0].substring(0, lastLength);
+  	        	//得到文件名称
+  	        	String fileName=lists[0].substring(lastLength);
+  	        	//得到路径e:\a\b之后,先创建文件夹
+  	        	if(CreateMultilayerFile(dir)==true)
+  	        	{
+  	        		File filePath = new File(path);
+  		            if (!filePath.exists()) {
+  		                filePath.createNewFile();
+  		            }
+  	        	}
+  	        } catch (Exception e) {
+  	            System.out.println("新建文件操作出错: "+e.getMessage());
+  	            e.printStackTrace();
+  	        }
+
+
+  	    }
+
+/**
+     * 向文件中写入内容
+     * @param filepath 文件路径与名称
+     * @param newstr  写入的内容
+     * @return
+     * @throws IOException
+     */
+    public static boolean writeFileContent(String filepath,String newstr) throws IOException{
+        Boolean bool = false;
+        String filein = newstr+"\r\n";//新写入的行，换行
+        String temp  = "";
+        
+        FileInputStream fis = null;
+        InputStreamReader isr = null;
+        BufferedReader br = null;
+        FileOutputStream fos  = null;
+        PrintWriter pw = null;
+        try {
+            File file = new File(filepath);//文件路径(包括文件名称)
+            //将文件读入输入流
+            fis = new FileInputStream(file);
+            isr = new InputStreamReader(fis);
+            br = new BufferedReader(isr);
+            StringBuffer buffer = new StringBuffer();
+  //文件原有内容
+            for(int i=0;(temp =br.readLine())!=null;i++){
+                buffer.append(temp);
+                // 行与行之间的分隔符 相当于“\n”
+                buffer = buffer.append(System.getProperty("line.separator"));
+            }
+            buffer.append(filein);
+            
+            fos = new FileOutputStream(file);
+            pw = new PrintWriter(fos);
+            pw.write(buffer.toString().toCharArray());
+            pw.flush();
+            bool = true;
+        } catch (Exception e) {
+            // TODO: handle exception
+            e.printStackTrace();
+        }finally {
+ //不要忘记关闭
+            if (pw != null) {
+                pw.close();
+            }
+            if (fos != null) {
+                fos.close();
+            }
+            if (br != null) {
+                br.close();
+            }
+            if (isr != null) {
+                isr.close();
+            }
+            if (fis != null) {
+                fis.close();
+            }
+        }
+        return bool;
+    }
+===================================================================
+
+===================================================================
+public class ExcelReader {
+    private String filePath;
+    private String sheetName;
+    private Workbook workBook;    
+    private Sheet sheet;
+    private List<String> columnHeaderList;
+    private List<List<String>> listData;
+    private List<Map<String,String>> mapData;
+    private boolean flag;
+
+    public ExcelReader(String filePath, String sheetName) {
+        this.filePath = filePath;
+        this.sheetName = sheetName;
+        this.flag = false;
+        this.load();
+    }    
+
+    private void load() {
+        FileInputStream inStream = null;
+        try {
+            inStream = new FileInputStream(new File(filePath));
+            workBook = WorkbookFactory.create(inStream);
+            sheet = workBook.getSheet(sheetName);            
+        } catch (Exception e) {
+            e.printStackTrace();
+        }finally{
+            try {
+                if(inStream!=null){
+                    inStream.close();
+                }                
+            } catch (IOException e) {                
+                e.printStackTrace();
+            }
+        }
+    }
+
+    private String getCellValue(Cell cell) {
+        String cellValue = "";
+        DataFormatter formatter = new DataFormatter();
+        if (cell != null) {
+            switch (cell.getCellType()) {
+                case Cell.CELL_TYPE_NUMERIC:
+                    if (DateUtil.isCellDateFormatted(cell)) {
+                        cellValue = formatter.formatCellValue(cell);
+                    } else {
+                        double value = cell.getNumericCellValue();
+                        int intValue = (int) value;
+                        cellValue = value - intValue == 0 ? String.valueOf(intValue) : String.valueOf(value);
+                    }
+                    break;
+                case Cell.CELL_TYPE_STRING:
+                    cellValue = cell.getStringCellValue();
+                    break;
+                case Cell.CELL_TYPE_BOOLEAN:
+                    cellValue = String.valueOf(cell.getBooleanCellValue());
+                    break;
+                case Cell.CELL_TYPE_FORMULA:
+                    cellValue = String.valueOf(cell.getCellFormula());
+                    break;
+                case Cell.CELL_TYPE_BLANK:
+                    cellValue = "";
+                    break;
+                case Cell.CELL_TYPE_ERROR:
+                    cellValue = "";
+                    break;
+                default:
+                    cellValue = cell.toString().trim();
+                    break;
+            }
+        }
+        return cellValue.trim();
+    }
+
+    private void getSheetData() {
+        listData = new ArrayList<List<String>>();
+        mapData = new ArrayList<Map<String, String>>();    
+        columnHeaderList = new ArrayList<String>();
+        int numOfRows = sheet.getLastRowNum() + 1;
+        for (int i = 0; i < numOfRows; i++) {
+            Row row = sheet.getRow(i);
+            Map<String, String> map = new HashMap<String, String>();
+            List<String> list = new ArrayList<String>();
+            if (row != null) {
+                for (int j = 0; j < row.getLastCellNum(); j++) {
+                    Cell cell = row.getCell(j);
+                    if (i == 0){
+                        columnHeaderList.add(getCellValue(cell));
+                    }
+                    else{                        
+                        map.put(columnHeaderList.get(j), this.getCellValue(cell));
+                    }
+                    list.add(this.getCellValue(cell));
+                }
+            }
+            if (i > 0){
+                mapData.add(map);
+            }
+            listData.add(list);
+        }
+        flag = true;
+    }
+    
+    public String getCellData(int row, int col){
+        if(row<=0 || col<=0){
+            return null;
+        }
+        if(!flag){
+            this.getSheetData();
+        }        
+        if(listData.size()>=row && listData.get(row-1).size()>=col){
+            return listData.get(row-1).get(col-1);
+        }else{
+            return null;
+        }
+    }
+    
+    public String getCellData(int row, String headerName){
+        if(row<=0){
+            return null;
+        }
+        if(!flag){
+            this.getSheetData();
+        }        
+        if(mapData.size()>=row && mapData.get(row-1).containsKey(headerName)){
+            return mapData.get(row-1).get(headerName);
+        }else{
+            return null;
+        }
+    }
+ public static void main(String[] args) {
+
+        String nowArrayStringType = null;//当前数组字窜,每次使用完后重新设置为空，下次检测到后再赋值
+    	String oldArrayStringType = null;//记录上个数组字窜,每次使用完后重新设置为空，下次检测到后再赋值
+    	ArrayList<File> allAnalysisExcelFile = new ArrayList<File>();
+
+        File files = new File("/home/ubuntu/share/RIZHI/0425");
+        allAnalysisExcelFile = (ArrayList<File>) printFile(files, ".xlsx").clone();
+    	for(int k=0 ; k<allAnalysisExcelFile.size() ; k++){
+        
+        ExcelReader eh = new ExcelReader(allAnalysisExcelFile.get(k).getAbsolutePath(),"Sheet0");
+       // ExcelReader eh = new ExcelReader("/home/ubuntu/share/RIZHI/0425/阿拉伯语/strings_Arabic_after.xlsx","Sheet0");
+        System.out.println(eh.getRowNum());
+        File file = new File("hss");
+        String path1 = file.getAbsolutePath();
+        String[] strs1 = path1.split("/");
+        country = eh.getCellData(2, 6);
+        for(int i=3 ; i<eh.getRowNum(); i++){
+            String newpath = "";
+            String temppath="";
+        	String path = eh.getCellData(i, 1);
+        	Boolean isArrays = path.contains("array");
+            String[] strs2 = path.split("/");
+        	for(int j=3 ; j<strs2.length ; j++){
+        		if(strs2[j].equals("values")){
+                	temppath =temppath+"/"+strs2[j]+"-"+country;
+        		}else{
+                	temppath =temppath+"/"+strs2[j];
+        		}
+            }
+         newpath = "/"+strs1[1]+"/"+strs1[2]+temppath;
+            if(eh.getCellData(i, 6)==null){
+            	System.out.println("country= "+eh.getCellData(2, 6)+" url="+eh.getCellData(i, 1)+" name = "+eh.getCellData(i, 2)+" i="+i);
+            }
+            //--添加数组规则--start--@{
+            String nowName = eh.getCellData(i, 2);
+            if(nowName.contains("#")&&oldArrayStringType==null){
+            	oldArrayStringType = nowArrayStringType = nowName.substring(0, nowName.lastIndexOf("#"));
+            }
+            if(nowName.contains("#")){
+            	String prefix=nowName.substring(nowName.lastIndexOf("#")+1);
+            	nowArrayStringType = nowName.substring(0, nowName.lastIndexOf("#"));
+            	//-----------------string----------------rule --@{
+            	if(!isArrays){
+                      if(prefix.equals("1")&&nowArrayStringType.equals(oldArrayStringType)){//第一个设置数组名，不是第一个就不用再设置数组名了
+	            		//<string-array name="wfcOperatorErrorAlertMessages">
+	            		//   <item>Wi-Fi calling off</item>
+	                	String filecontent = "<string-array name=\""+nowArrayStringType+"\">"+"\n"+"  <item>"+eh.getCellData(i, 6)+"</item>";
+	        	        ForFile.createPathFile(newpath, filecontent,country);
+	            	}else if(!prefix.equals("1")&&nowArrayStringType.equals(oldArrayStringType)){
+	            		String filecontent = "  <item>"+eh.getCellData(i, 6)+"</item>";
+	        	        ForFile.createPathFile(newpath, filecontent,country);
+                                }else if(prefix.equals("1")&&!nowArrayStringType.equals(oldArrayStringType)){
+	            		String filecontent = "\n"+" </string-array>"+"\n"+"<string-array name=\""+nowArrayStringType+"\">"+"\n"+"  <item>"+eh.getCellData(i, 6)+"</item>";
+	        	        ForFile.createPathFile(newpath, filecontent,country);
+	        	        oldArrayStringType = nowArrayStringType;
+	            	}
+            	}//-----------------string---------------rule --@}
+            	//-----------------arrays----------------rule --@{
+            	else{
+            		if(prefix.equals("0")&&nowArrayStringType.equals(oldArrayStringType)){//第一个设置数组名，不是第一个就不用再设置数组名了
+	            		//<string-array name="wfcOperatorErrorAlertMessages">
+	            		//   <item>Wi-Fi calling off</item>
+                                String filecontent = "<string-array name=\""+nowArrayStringType+"\">"+"\n"+"  <item>"+eh.getCellData(i, 6)+"</item>";
+	        	        ForFile.createPathFile(newpath, filecontent,country);
+	            	}else if(!prefix.equals("0")&&nowArrayStringType.equals(oldArrayStringType)){
+	            		String filecontent = "  <item>"+eh.getCellData(i, 6)+"</item>";
+	        	        ForFile.createPathFile(newpath, filecontent,country);
+	            	}else if(prefix.equals("0")&&!nowArrayStringType.equals(oldArrayStringType)){
+	            		String filecontent = "\n"+" </string-array>"+"\n"+"<string-array name=\""+nowArrayStringType+"\">"+"\n"+"  <item>"+eh.getCellData(i, 6)+"</item>";
+	        	        ForFile.createPathFile(newpath, filecontent,country);
+	        	        oldArrayStringType = nowArrayStringType;
+                        }else{
+	            		String filecontent = "</string-array>";
+	        	        ForFile.createPathFile(newpath, filecontent,country);
+	            	}
+            	}//-----------------arrays---------------rule --@}
+            }else{
+            	if(null==oldArrayStringType){
+            		String filecontent = "<string name=\""+eh.getCellData(i, 2)+"\">\""+eh.getCellData(i, 6)+"\"</string>";
+        	        ForFile.createPathFile(newpath, filecontent,country);
+            	}else{
+            		String filecontent = "\n"+" </string-array>"+"\n"+"<string name=\""+eh.getCellData(i, 2)+"\">\""+eh.getCellData(i, 6)+"\"</string>";
+        	        ForFile.createPathFile(newpath, filecontent,country);
+                	nowArrayStringType = null;
+                	oldArrayStringType = null;
+            	}
+            }
+           ///：--end--@}
+            
+            
+//	        String filecontent = "<string name=\""+eh.getCellData(i, 2)+"\">\""+eh.getCellData(i, 6)+"\"</string>";
+//	        ForFile.createPathFile(newpath, filecontent,country); 
+	      
+        }
+        
+    }
+  }
+  }
